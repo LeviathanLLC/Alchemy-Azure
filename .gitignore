@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+*.tgz
+coverage/
+
+# Alchemy local state
+.alchemy/
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.pfx
+*.p12
+*.key
+# Self-signed localhost certificate used by the tests
+!test/support/tls/localhost.key
+
+# Azurite (local storage emulator) data
+__azurite_db_*.json
+__blobstorage__/
+__queuestorage__/
+__tablestorage__/
+AzuriteConfig
+
+# Logs and temporary files
+*.log
+*.tmp
+tmp/
+
+# Editors, OS and local tooling
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+.claude/

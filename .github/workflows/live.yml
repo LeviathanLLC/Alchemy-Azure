@@ -1,0 +1,69 @@
+name: Live Azure tests
+
+# Creates real (cheap) Azure resources and deletes them again. Manual only.
+# Needs a service principal / app registration with a federated credential for
+# this repo (no secret), Owner on the subscription (role assignments), and the
+# repository variables AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID.
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "Live test file(s) under test/live, e.g. KeyVault or Platform (empty for all)"
+        required: false
+        default: ""
+      phase:
+        description: "Test name filter (-t), e.g. network, data:, netx:, keyvault: (empty for all)"
+        required: false
+        default: ""
+      gateways:
+        description: "Include the firewall / application gateway / VPN test (hourly-billed, ~45 min)"
+        type: boolean
+        required: false
+        default: false
+      location:
+        description: "Azure region"
+        required: false
+        default: "eastus2"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: live-azure
+  cancel-in-progress: false
+
+jobs:
+  live:
+    # Self-hosted, on the local k3s cluster, with Docker (see .github/runners).
+    runs-on: alchemy-azure-live
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      # The runner image has no Azure CLI: azure/login and AzureCliCredential need it.
+      - name: Install Azure CLI
+        run: command -v az || curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Live tests
+        env:
+          ALCHEMY_AZURE_LIVE: "1"
+          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          AZURE_LOCATION: ${{ inputs.location }}
+          AZURE_TOKEN_CREDENTIALS: AzureCliCredential
+          ALCHEMY_AZURE_LIVE_GATEWAYS: ${{ inputs.gateways && '1' || '' }}
+          FILE: ${{ inputs.file }}
+          PHASE: ${{ inputs.phase }}
+        run: |
+          target="test/live"
+          if [ -n "$FILE" ]; then target="test/live/${FILE%.test.ts}.test.ts"; fi
+          if [ -n "$PHASE" ]; then
+            bun test "$target" --timeout 9000000 -t "$PHASE"
+          else
+            bun test "$target" --timeout 9000000
+          fi

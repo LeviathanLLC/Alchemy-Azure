@@ -1,0 +1,33 @@
+# Self-hosted GitHub Actions runners for this repository on the local k3s
+# cluster (Actions Runner Controller, runner scale sets). Jobs select them with
+# `runs-on: alchemy-azure-runner`. Runners are ephemeral: a pod per job,
+# scaled from zero.
+#
+#   helm upgrade --install alchemy-azure-runner \
+#     oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set \
+#     --version 0.15.1 -n arc-runners -f .github/runners/alchemy-azure-runner.values.yaml
+#
+# The GitHub App credentials live in the cluster secret `hades-runner-github-app`
+# (shared with the other LeviathanLLC runner sets); the app's installation must
+# include this repository.
+githubConfigUrl: https://github.com/LeviathanLLC/Alchemy-Azure
+githubConfigSecret: hades-runner-github-app
+runnerScaleSetName: alchemy-azure-runner
+minRunners: 0
+maxRunners: 2
+controllerServiceAccount:
+  name: arc-gha-rs-controller
+  namespace: arc-systems
+# No containerMode: CI needs no Docker (Azurite runs as a plain process).
+template:
+  spec:
+    containers:
+      - name: runner
+        image: ghcr.io/actions/actions-runner:latest
+        command: ["/home/runner/run.sh"]
+        resources:
+          requests:
+            cpu: "1"
+            memory: 2Gi
+          limits:
+            memory: 6Gi

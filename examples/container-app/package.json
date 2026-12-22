@@ -1,0 +1,14 @@
+{
+  "name": "alchemy-azure-container-app-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "alchemy deploy",
+    "destroy": "alchemy destroy"
+  },
+  "dependencies": {
+    "@leviathansoftware/alchemy-azure": "link:../..",
+    "alchemy": "2.0.0-beta.88",
+    "effect": "~4.2.0"
+  }
+}

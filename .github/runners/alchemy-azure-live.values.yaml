@@ -1,0 +1,30 @@
+# Self-hosted runner for the manual "Live Azure tests" workflow, on the local
+# k3s cluster (Actions Runner Controller). Separate from the CI runner set
+# because the container image tests need Docker (Docker-in-Docker sidecar), and
+# limited to one runner: live runs are serialized anyway and last hours.
+#
+#   helm upgrade --install alchemy-azure-live \
+#     oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set \
+#     --version 0.15.1 -n arc-runners -f .github/runners/alchemy-azure-live.values.yaml
+githubConfigUrl: https://github.com/LeviathanLLC/Alchemy-Azure
+githubConfigSecret: hades-runner-github-app
+runnerScaleSetName: alchemy-azure-live
+minRunners: 0
+maxRunners: 1
+controllerServiceAccount:
+  name: arc-gha-rs-controller
+  namespace: arc-systems
+containerMode:
+  type: dind
+template:
+  spec:
+    containers:
+      - name: runner
+        image: ghcr.io/actions/actions-runner:latest
+        command: ["/home/runner/run.sh"]
+        resources:
+          requests:
+            cpu: "1"
+            memory: 2Gi
+          limits:
+            memory: 6Gi

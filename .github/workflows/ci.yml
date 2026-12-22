@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # Self-hosted, on the local k3s cluster (see .github/runners).
+    runs-on: alchemy-azure-runner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      # Unit tests (incl. the blob state store on Azurite) and engine tests against the fake ARM: no Azure account needed.
+      - run: bun run test
